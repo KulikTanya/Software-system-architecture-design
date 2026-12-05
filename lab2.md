@@ -34,8 +34,7 @@
 
 На диаграмме отображена центральная система, три типа пользователей (акторы из ЛР №1) и две внешние системы для аутентификации и отправки уведомлений.
 
-### Диаграмма
-<img width="871" height="856" alt="2 1" src="https://github.com/user-attachments/assets/2d6fcd21-3b20-4bb4-8a28-ae39bbd69ace" />
+### Диаграмм
 <img width="642" height="656" alt="1 1" src="https://github.com/user-attachments/assets/91af1c7b-bf45-49aa-aaa0-8f8007052d65" />
 
 
