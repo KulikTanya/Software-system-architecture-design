@@ -35,8 +35,10 @@
 На диаграмме отображена центральная система, три типа пользователей (акторы из ЛР №1) и две внешние системы для аутентификации и отправки уведомлений.
 
 ### Диаграмма
+<img width="871" height="856" alt="2 1" src="https://github.com/user-attachments/assets/2d6fcd21-3b20-4bb4-8a28-ae39bbd69ace" />
+<img width="642" height="656" alt="1 1" src="https://github.com/user-attachments/assets/91af1c7b-bf45-49aa-aaa0-8f8007052d65" />
 
-<img width="642" height="656" alt="1" src="https://github.com/user-attachments/assets/3e0ba1d6-de4f-474c-a60c-17c269bf9aa1" />
+
 ### Описание элементов
 
 | Элемент | Тип | Назначение |
@@ -46,82 +48,90 @@
 | Служба безопасности | Person | Контролирует действия через журнал аудита |
 | Внутренний классифайд-сервис | System | Центральная проектируемая система |
 | Корпоративный SSO | System (external) | Внешняя система аутентификации сотрудников Т1 |
-| Сервис уведомлений | System (external) | Корпоративный шлюз для отправки Email/Push сообщений |
+| Сервис уведомлений | System (external) | Корпоративный шлюз для отправки Email-сообщений |
 
 ### Внешние интеграции
 
 | Внешняя система | Протокол | Назначение |
 |---|---|---|
 | Корпоративный SSO | HTTPS/OIDC | Аутентификация и получение профиля (ФИО, отдел) |
-| Сервис уведомлений | HTTPS/REST | Отправка Email/Push о статусе модерации объявления |
+| Сервис уведомлений | SMTP | Отправка Email о статусе модерации объявления |
 
 ---
 ## 2. Диаграмма контейнеров
 
-Выделено 4 контейнера: пользовательский интерфейс (SPA), основной бэкенд (API), фоновый обработчик (Worker) и база данных.
+Выделено 4 контейнера: пользовательский интерфейс (SPA), основной бэкенд (API), база данных и файловое хранилище. 
 
 ### Диаграмма
+<img width="871" height="856" alt="2 1" src="https://github.com/user-attachments/assets/750723e7-4f14-4c33-ba49-c3490e82a0f5" />
 
-<img width="1323" height="824" alt="2" src="https://github.com/user-attachments/assets/af51ca4d-64a6-4b08-aa40-edae57f9d81f" />
 
 ### Описание контейнеров
 
 | Контейнер | Тип | Технология | Назначение | Какие FR покрывает |
 |---|---|---|---|---|
-| Web SPA | Container | React 18 + Vite | UI для сотрудников и модераторов | FR-01…FR-05 |
-| API Application | Container | Node.js 20 / NestJS | Бизнес-логика, обработка REST-запросов | FR-01…FR-06 |
-| Background Worker | Container | Node.js 20 / BullMQ | Асинхронная отправка уведомлений и модерация | FR-05 |
-| Database | Database | PostgreSQL 16 | Хранение объявлений, пользователей и логов | — |
-| Object Storage | Database | S3 (MinIO) | Хранение фотографий объявлений | FR-02 |
-| Message Broker | Queue | Redis | Очереди сообщений для фоновых задач | — |
+| Web SPA | Container | React 18 + Vite | Пользовательский интерфейс в браузере (для сотрудников и модераторов) | FR-01…FR-05 |
+| Backend API | Container | Node.js 20 / NestJS | Бизнес-логика, обработка REST-запросов, фоновые задачи (отправка писем) | FR-01…FR-06 |
+| Database | Database | PostgreSQL 16 | Хранение объявлений, пользователей и логов аудита | — |
+| File Storage | Database | S3 (MinIO) | Хранение фотографий объявлений | FR-02 |
+
+### Внешние интеграции (на уровне контейнеров)
+
+| Внешняя система | Протокол | Назначение |
+|---|---|---|
+| Корпоративный SSO | HTTPS/OIDC | Аутентификация сотрудников и получение профиля |
+| SMTP Сервер | SMTP | Отправка email-уведомлений о статусе модерации |
 
 ### Выбор архитектурного стиля — сравнение
 
-Выбран стиль **«Модульный монолит»** с выделением фоновых воркеров (Modular Monolith + Event-Driven Worker). Для внутреннего сервиса микросервисы избыточны: они усложнят деплой и мониторинг без реальной необходимости. Монолит обеспечивает простоту разработки и низкий RTO (NFR-04). Выделение фонового Worker'а позволяет не блокировать пользовательские запросы тяжелыми задачами (например, отправкой уведомлений и ресайзом картинок), что обеспечивает требуемое время отклика API (NFR-01). Взаимодействие между API и Worker построено через брокер сообщений (Redis/BullMQ), что дает слабую связанность и отказоустойчивость. База данных PostgreSQL выбрана за надежность и поддержку полнотекстового поиска.
+Выбран стиль **«Модульный монолит»** (Modular Monolith) в виде единого веб-приложения (Standalone Web App). Это обусловлено требованиями к срокам разработки и сложностью интеграции в существующий ИТ-ландшафт Т1. Сервис не требует внедрения в ядро корпоративных систем — он разворачивается независимо и общается с ними по стандартным протоколам (OIDC для SSO). Использование микросервисов отклонено как избыточное (Overkill) для внутренней доски объявлений. Монолит обеспечивает простоту развертывания, а выделение всей логики в один бэкенд-контейнер упрощает поддержку и мониторинг.
 
 ---
 
-## 3. Диаграмма компонентов (контейнер `API Application`)
+## 3. Диаграмма компонентов (контейнер `Backend API`)
 
-Выбран контейнер `API Application`, так как он содержит основную бизнес-логику и реализует все ключевые пользовательские сценарии.
+Выбран контейнер `Backend API`, так как он содержит основную бизнес-логику и реализует все ключевые пользовательские сценарии.
 
 ### Диаграмма
+<img width="809" height="824" alt="3 1" src="https://github.com/user-attachments/assets/5a57be51-589f-463a-838f-d36309bdcd5b" />
 
-<img width="885" height="807" alt="3" src="https://github.com/user-attachments/assets/c9f9690a-7a5c-49e3-a84d-5ba796ca5d52" />
 
 ### Описание компонентов
 
 | Компонент | Роль | Технология | Покрываемые FR |
 |---|---|---|---|
-| Auth Controller | Controller | NestJS Router | FR-01 |
-| Auth Service | Service | TypeScript | FR-01 |
-| Listing Controller | Controller | NestJS Router | FR-02, FR-04 |
+| Auth Controller | Controller | NestJS | FR-01 |
+| Listing Controller | Controller | NestJS | FR-02, FR-04 |
+| Search Controller | Controller | NestJS | FR-03 |
+| Moderation Controller | Controller | NestJS | FR-05 |
+| Auth Service | Application Service | TypeScript | FR-01 |
 | Listing Service | Domain Service | TypeScript | FR-02, FR-04 |
-| Search Controller | Controller | NestJS Router | FR-03 |
 | Search Service | Domain Service | TypeScript | FR-03 |
-| Moderation Controller | Controller | NestJS Router | FR-05 |
-| Audit Service | Service | TypeScript | FR-06 |
-| SSO Client | Integration | OIDC Client | FR-01 |
-| Notification Publisher | Integration | BullMQ Producer | FR-05 |
-| Listing Repository | Repository | TypeORM | — |
-| Audit Repository | Repository | TypeORM | FR-06 |
+| Moderation Service | Domain Service | TypeScript | FR-05 |
+| Audit Service | Domain Service | TypeScript | FR-06 |
+| Mail Service | Application Service | TypeScript | FR-05 (уведомления) |
+| Repositories Layer | Repository | TypeORM | — |
+| SSO Adapter | Integration | OIDC Client | FR-01 |
+| SMTP Adapter | Integration | Nodemailer | FR-05 |
+
 
 ---
+## 4. Компоненты второго контейнера (контейнер `Web SPA`)
 
-## 4. Компоненты второго контейнера (контейнер `Background Worker`)
-
-В качестве второго контейнера выбран `Background Worker`, так как его архитектурный стиль сильно отличается от API (Event-driven вместо Request-Response).
+В качестве второго контейнера выбран `Web SPA`, так как его архитектурный стиль отличается от бэкенда: здесь используется компонентный подход (React), управление состоянием (State management) и паттерн "API Client" для взаимодействия с сервером.
 
 ### Диаграмма
+<img width="1363" height="680" alt="4 1" src="https://github.com/user-attachments/assets/3cab153c-aefe-44ba-a34b-26ffe4a26f6e" />
 
-<img width="485" height="961" alt="4" src="https://github.com/user-attachments/assets/914a9077-3a69-4e03-9a6f-d6c64193198e" />
 
 ### Описание компонентов
 
 | Компонент | Роль | Технология | Покрываемые FR |
 |---|---|---|---|
-| Event Subscriber | Integration | BullMQ Consumer | FR-05 |
-| Notification Service | Service | TypeScript | FR-05 |
-| Notification Gateway Client | Integration | HTTP/REST Client | FR-05 |
-| Image Processor | Service | Sharp.js | FR-02 |
-| File Storage Client | Integration | AWS SDK | FR-02 |
+| Routing & Guards | Навигация и защита роутов (проверка авторизации) | React Router | FR-01 |
+| Auth Module | Перенаправление на SSO, обработка callback | oidc-client-ts | FR-01 |
+| Listing UI | Формы создания/редактирования, карточки товаров | React Components | FR-02, FR-04 |
+| Search UI | Панель фильтров и строка поиска | React Components | FR-03 |
+| Moderation UI | Интерфейс модератора (кнопки одобрения/отклонения) | React Components | FR-05 |
+| State Store | Глобальное состояние (профиль пользователя, кэш) | Zustand | — |
+| API Client | Слой для HTTP-запросов к бэкенду | Axios | — |
