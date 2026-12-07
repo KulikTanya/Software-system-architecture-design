@@ -92,7 +92,9 @@
 Выбран контейнер `Backend API`, так как он содержит основную бизнес-логику и реализует все ключевые пользовательские сценарии.
 
 ### Диаграмма
-<img width="809" height="824" alt="3 1" src="https://github.com/user-attachments/assets/5a57be51-589f-463a-838f-d36309bdcd5b" />
+<img width="1009" height="1178" alt="3 1 1 1" src="https://github.com/user-attachments/assets/3f1d9758-42b7-4245-9d5c-41b2e725c0c4" />
+
+
 
 
 ### Описание компонентов
@@ -112,6 +114,7 @@
 | Repositories Layer | Repository | TypeORM | — |
 | SSO Adapter | Integration | OIDC Client | FR-01 |
 | SMTP Adapter | Integration | Nodemailer | FR-05 |
+| File Storage Adapter | Integration | AWS SDK | FR-02 (загрузка фото) |
 
 
 ---
@@ -120,7 +123,8 @@
 В качестве второго контейнера выбран `Web SPA`, так как его архитектурный стиль отличается от бэкенда: здесь используется компонентный подход (React), управление состоянием (State management) и паттерн "API Client" для взаимодействия с сервером.
 
 ### Диаграмма
-<img width="1363" height="680" alt="4 1" src="https://github.com/user-attachments/assets/3cab153c-aefe-44ba-a34b-26ffe4a26f6e" />
+<img width="1361" height="850" alt="4 1 1 1" src="https://github.com/user-attachments/assets/b998e249-1dd8-4f17-8003-b5797ee9e5b9" />
+
 
 
 ### Описание компонентов
